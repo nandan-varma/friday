@@ -5,10 +5,22 @@ let currentSession: { user: { id: string } } | null = {
   user: { id: "user-1" },
 };
 mock.module("@/lib/auth", {
-  exports: { auth: { api: { getSession: async () => currentSession } } },
+  exports: {
+    getAuth: () => ({
+      api: { getSession: async () => currentSession },
+    }),
+  },
 });
 mock.module("next/headers", {
   exports: { headers: async () => new Headers() },
+});
+mock.module("@/db", {
+  exports: {
+    withRequestDb: <Args extends unknown[]>(
+      handler: (...args: Args) => unknown,
+    ) => handler,
+    holdDbClient: () => {},
+  },
 });
 
 let chatRow: { activeStreamId: string | null } | null = null;

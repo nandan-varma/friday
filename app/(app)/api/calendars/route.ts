@@ -1,3 +1,4 @@
+import { withRequestDb } from "@/db";
 import { getAuthenticatedUserId, parseJsonBody } from "@/lib/api";
 import {
   fetchGoogleCalendars,
@@ -32,7 +33,7 @@ function toCalendarResponse(
 }
 
 // GET /api/calendars - Fetch user's Google calendars
-export async function GET() {
+async function handleGet() {
   const userId = await getAuthenticatedUserId();
   if (!userId) {
     log.warn("unauthorized request");
@@ -60,7 +61,7 @@ export async function GET() {
 }
 
 // PATCH /api/calendars - Update selected calendar IDs for sync
-export async function PATCH(request: Request) {
+async function handlePatch(request: Request) {
   const userId = await getAuthenticatedUserId();
   if (!userId) {
     log.warn("unauthorized request");
@@ -103,3 +104,6 @@ export async function PATCH(request: Request) {
     );
   }
 }
+
+export const GET = withRequestDb(handleGet);
+export const PATCH = withRequestDb(handlePatch);

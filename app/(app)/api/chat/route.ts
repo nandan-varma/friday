@@ -6,6 +6,7 @@ import {
 } from "ai";
 import { z } from "zod";
 import { chatAgent } from "@/agents/chat-agent";
+import { holdDbClient, withRequestDb } from "@/db";
 import { getAuthenticatedUserId, parseJsonBody } from "@/lib/api";
 import { readChat, saveChat } from "@/lib/chat-store";
 import { createLogger } from "@/lib/logger";
@@ -20,7 +21,7 @@ const chatRequestSchema = z.object({
   message: z.unknown(),
 });
 
-export async function POST(req: Request) {
+async function handlePost(req: Request) {
   const startedAt = Date.now();
   const userId = await getAuthenticatedUserId();
   if (!userId) {
@@ -83,32 +84,71 @@ export async function POST(req: Request) {
 
   await saveChat({ id, userId, messages, activeStreamId: null });
 
-  return createAgentUIStreamResponse({
-    agent: chatAgent,
-    uiMessages: messages,
-    options: { userId },
-    generateMessageId: generateId,
-    abortSignal: req.signal,
-    onFinish: async ({ messages: finalMessages }) => {
-      log.info("agent finished", {
-        userId,
-        chatId: id,
-        durationMs: Date.now() - startedAt,
-      });
-      await saveChat({
-        id,
-        userId,
-        messages: finalMessages,
-        activeStreamId: null,
-      });
-    },
-    async consumeSseStream({ stream }) {
-      const streamContext = getStreamContext();
-      if (!streamContext) return;
-      const streamId = generateId();
-      log.debug("creating resumable stream", { userId, chatId: id, streamId });
-      await streamContext.createNewResumableStream(streamId, () => stream);
-      await saveChat({ id, userId, messages, activeStreamId: streamId });
-    },
+  // Keep the request's pg client open until both stream callbacks have
+  // finished writing (onFinish + consumeSseStream run after this handler
+  // returns its streaming Response).
+  let resolveLifetime: () => void = () => {};
+  const lifetime = new Promise<void>((resolve) => {
+    resolveLifetime = resolve;
   });
+  holdDbClient(lifetime);
+  let lifetimeResolved = false;
+  const finishLifetime = () => {
+    if (lifetimeResolved) return;
+    lifetimeResolved = true;
+    resolveLifetime();
+  };
+  let pendingCallbacks = 2;
+  const callbackDone = () => {
+    pendingCallbacks -= 1;
+    if (pendingCallbacks === 0) finishLifetime();
+  };
+
+  try {
+    return await createAgentUIStreamResponse({
+      agent: chatAgent,
+      uiMessages: messages,
+      options: { userId },
+      generateMessageId: generateId,
+      abortSignal: req.signal,
+      onFinish: async ({ messages: finalMessages }) => {
+        try {
+          log.info("agent finished", {
+            userId,
+            chatId: id,
+            durationMs: Date.now() - startedAt,
+          });
+          await saveChat({
+            id,
+            userId,
+            messages: finalMessages,
+            activeStreamId: null,
+          });
+        } finally {
+          callbackDone();
+        }
+      },
+      async consumeSseStream({ stream }) {
+        try {
+          const streamContext = getStreamContext();
+          if (!streamContext) return;
+          const streamId = generateId();
+          log.debug("creating resumable stream", {
+            userId,
+            chatId: id,
+            streamId,
+          });
+          await streamContext.createNewResumableStream(streamId, () => stream);
+          await saveChat({ id, userId, messages, activeStreamId: streamId });
+        } finally {
+          callbackDone();
+        }
+      },
+    });
+  } catch (error) {
+    finishLifetime();
+    throw error;
+  }
 }
+
+export const POST = withRequestDb(handlePost);

@@ -1,13 +1,13 @@
 import type { UIMessage } from "ai";
 import { and, eq } from "drizzle-orm";
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { chat } from "@/db/schema/chat";
 import { createLogger } from "@/lib/logger";
 
 const log = createLogger("chat-store");
 
 export async function readChat(id: string, userId: string) {
-  const [row] = await db
+  const [row] = await getDb()
     .select()
     .from(chat)
     .where(and(eq(chat.id, id), eq(chat.userId, userId)))
@@ -27,7 +27,7 @@ export async function saveChat({
   messages: UIMessage[];
   activeStreamId?: string | null;
 }) {
-  await db
+  await getDb()
     .insert(chat)
     .values({ id, userId, messages, activeStreamId })
     .onConflictDoUpdate({

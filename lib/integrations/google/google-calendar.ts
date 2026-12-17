@@ -2,10 +2,10 @@ import { addDays, endOfDay, format, parseISO, subDays } from "date-fns";
 import { and, eq } from "drizzle-orm";
 import { type calendar_v3, google } from "googleapis";
 import { z } from "zod";
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { account } from "@/db/schema/auth";
 import { calendarPreference } from "@/db/schema/calendar";
-import { auth } from "@/lib/auth";
+import { getAuth } from "@/lib/auth";
 import { createLogger } from "@/lib/logger";
 import type { Calendar, CalendarEvent } from "@/types/calendar";
 
@@ -19,7 +19,7 @@ const selectedCalendarIdsSchema = z.array(z.string().min(1)).max(100);
 // Google account linked via Better Auth (`socialProviders.google`). OAuth
 // tokens and refresh live in Better Auth's own `account` table.
 async function getGoogleAccount(userId: string) {
-  const [row] = await db
+  const [row] = await getDb()
     .select()
     .from(account)
     .where(and(eq(account.userId, userId), eq(account.providerId, "google")))
@@ -42,7 +42,7 @@ async function getCalendarClient(userId: string) {
     throw new Error("Google account not connected");
   }
 
-  const { accessToken } = await auth.api.getAccessToken({
+  const { accessToken } = await getAuth().api.getAccessToken({
     body: { accountId: googleAccount.id, userId },
   });
   log.debug("access token acquired", { userId, accountId: googleAccount.id });
@@ -166,7 +166,7 @@ export async function fetchGoogleEvents(
 export async function getSelectedCalendarIds(
   userId: string,
 ): Promise<string[] | null> {
-  const [pref] = await db
+  const [pref] = await getDb()
     .select()
     .from(calendarPreference)
     .where(eq(calendarPreference.userId, userId))
@@ -351,7 +351,7 @@ export async function updateSelectedCalendars(
   userId: string,
   calendarIds: string[],
 ): Promise<void> {
-  await db
+  await getDb()
     .insert(calendarPreference)
     .values({
       userId,

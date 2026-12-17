@@ -1,4 +1,5 @@
 import { UI_MESSAGE_STREAM_HEADERS } from "ai";
+import { withRequestDb } from "@/db";
 import { getAuthenticatedUserId } from "@/lib/api";
 import { readChat } from "@/lib/chat-store";
 import { createLogger } from "@/lib/logger";
@@ -6,7 +7,7 @@ import { getStreamContext } from "@/lib/resumable-stream-context";
 
 const log = createLogger("api/chat/stream");
 
-export async function GET(
+async function handleGet(
   _req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -44,3 +45,5 @@ export async function GET(
     },
   );
 }
+
+export const GET = withRequestDb(handleGet);
