@@ -10,7 +10,11 @@
       "!**/drizzle/meta",
       "!**/test-results",
       "!**/playwright-report",
-      "!public"
+      "!public",
+      "!**/.cloudflare",
+      "!**/.vinext",
+      "!**/dist",
+      "!**/.next"
     ]
   },
   "formatter": {

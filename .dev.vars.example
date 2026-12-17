@@ -1,0 +1,9 @@
+# Local Worker secrets for `pnpm dev:vinext` (copy to .dev.vars).
+AUTH_SECRET="generate-a-random-secret-with-at-least-32-characters"
+GOOGLE_CREDENTIALS='{"web":{"client_id":"your-google-client-id","client_secret":"your-google-client-secret"}}'
+OPENAI_API_KEY="your-openai-api-key"
+
+# Local Hyperdrive: the Cloudflare Vite plugin reads this from the shell or a
+# Vite env file (.env.local), not from .dev.vars. Point it at the same database
+# as DATABASE_URL, e.g. in .env.local:
+# CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="<same value as DATABASE_URL>"
