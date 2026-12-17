@@ -9,10 +9,22 @@ let currentSession: { user: { id: string } } | null = {
   user: { id: "user-1" },
 };
 mock.module("@/lib/auth", {
-  exports: { auth: { api: { getSession: async () => currentSession } } },
+  exports: {
+    getAuth: () => ({
+      api: { getSession: async () => currentSession },
+    }),
+  },
 });
-mock.module("next/headers", {
-  exports: { headers: async () => new Headers() },
+mock.module("@/lib/request-headers", {
+  exports: { getRequestHeaders: async () => new Headers() },
+});
+mock.module("@/db", {
+  exports: {
+    withRequestDb: <Args extends unknown[]>(
+      handler: (...args: Args) => unknown,
+    ) => handler,
+    holdDbClient: () => {},
+  },
 });
 
 let connected = true;
@@ -131,7 +143,7 @@ test("GET returns 400 for an invalid query (end before start)", async () => {
 test("GET returns 400 when filtering by a calendar the user can't access", async () => {
   const response = await GET(getRequest("?calendarId=unknown"));
   assert.equal(response.status, 400);
-  const body = await response.json();
+  const body = (await response.json()) as { error: string };
   assert.equal(body.error, "Calendar is unavailable");
 });
 
@@ -146,7 +158,7 @@ test("GET returns events transformed from Google's response", async () => {
   ];
   const response = await GET(getRequest());
   assert.equal(response.status, 200);
-  const body = await response.json();
+  const body = (await response.json()) as Array<Record<string, unknown>>;
   assert.equal(body.length, 1);
   assert.equal(body[0].id, "evt-1");
   assert.equal(body[0].title, "Standup");
@@ -200,7 +212,7 @@ test("POST creates the event and returns it transformed", async () => {
   };
   const response = await POST(postRequest(validCreateBody));
   assert.equal(response.status, 201);
-  const body = await response.json();
+  const body = (await response.json()) as { id: string; title: string };
   assert.equal(body.id, "evt-new");
   assert.equal(createCalls.length, 1);
   assert.equal(createCalls[0]?.calendarId, "primary");
@@ -249,7 +261,7 @@ test("PATCH updates the event and returns it transformed", async () => {
   };
   const response = await PATCH(patchRequest(validUpdateBody));
   assert.equal(response.status, 200);
-  const body = await response.json();
+  const body = (await response.json()) as { id: string; title: string };
   assert.equal(body.title, "Updated");
   assert.equal(updateCalls.length, 1);
 });

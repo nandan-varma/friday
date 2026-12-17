@@ -10,10 +10,22 @@ let currentSession: { user: { id: string } } | null = {
   user: { id: "user-1" },
 };
 mock.module("@/lib/auth", {
-  exports: { auth: { api: { getSession: async () => currentSession } } },
+  exports: {
+    getAuth: () => ({
+      api: { getSession: async () => currentSession },
+    }),
+  },
 });
-mock.module("next/headers", {
-  exports: { headers: async () => new Headers() },
+mock.module("@/lib/request-headers", {
+  exports: { getRequestHeaders: async () => new Headers() },
+});
+mock.module("@/db", {
+  exports: {
+    withRequestDb: <Args extends unknown[]>(
+      handler: (...args: Args) => unknown,
+    ) => handler,
+    holdDbClient: () => {},
+  },
 });
 
 let connected = true;
@@ -54,7 +66,7 @@ test("GET returns 400 when Google Calendar isn't connected", async () => {
   connected = false;
   const response = await GET();
   assert.equal(response.status, 400);
-  const body = await response.json();
+  const body = (await response.json()) as { error: string };
   assert.equal(body.error, "Google Calendar not connected");
 });
 
@@ -88,7 +100,7 @@ test("GET returns calendars shaped from the Google response, dropping ones witho
 test("GET defaults an untitled calendar's summary", async () => {
   calendars = [{ id: "cal-2" } as GoogleCalendar];
   const response = await GET();
-  const body = await response.json();
+  const body = (await response.json()) as Array<Record<string, unknown>>;
   assert.equal(body[0].summary, "Untitled Calendar");
 });
 
@@ -116,7 +128,7 @@ test("PATCH rejects calendar IDs the user doesn't have access to", async () => {
   calendars = [{ id: "primary" } as GoogleCalendar];
   const response = await PATCH(patchRequest({ calendarIds: ["unknown"] }));
   assert.equal(response.status, 400);
-  const body = await response.json();
+  const body = (await response.json()) as { error: string };
   assert.equal(body.error, "One or more calendar IDs are unavailable");
   assert.equal(updateSelectedCalendarsCalls.length, 0);
 });

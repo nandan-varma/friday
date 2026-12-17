@@ -12,10 +12,22 @@ let currentSession: { user: { id: string } } | null = {
   user: { id: "user-1" },
 };
 mock.module("@/lib/auth", {
-  exports: { auth: { api: { getSession: async () => currentSession } } },
+  exports: {
+    getAuth: () => ({
+      api: { getSession: async () => currentSession },
+    }),
+  },
 });
-mock.module("next/headers", {
-  exports: { headers: async () => new Headers() },
+mock.module("@/lib/request-headers", {
+  exports: { getRequestHeaders: async () => new Headers() },
+});
+mock.module("@/db", {
+  exports: {
+    withRequestDb: <Args extends unknown[]>(
+      handler: (...args: Args) => unknown,
+    ) => handler,
+    holdDbClient: () => {},
+  },
 });
 
 let rateLimitBehavior: "allow" | "block" | "throw" = "allow";
@@ -52,9 +64,14 @@ mock.module("@/lib/chat-store", {
   },
 });
 
-mock.module("@/agents/chat-agent", { exports: { chatAgent: {} } });
-mock.module("@/lib/resumable-stream-context", {
-  exports: { getStreamContext: () => null },
+mock.module("@/agents/chat-agent", { exports: { getChatAgent: () => ({}) } });
+let startStreamCalls: Array<{ chatId: string; streamId: string }> = [];
+mock.module("@/lib/chat-stream", {
+  exports: {
+    startChatStream: async (chatId: string, streamId: string) => {
+      startStreamCalls.push({ chatId, streamId });
+    },
+  },
 });
 
 let createAgentUIStreamResponseCalls: Array<{ uiMessages: UIMessage[] }> = [];
@@ -80,6 +97,7 @@ test.beforeEach(() => {
   existingChat = null;
   saveChatCalls = [];
   createAgentUIStreamResponseCalls = [];
+  startStreamCalls = [];
 });
 
 const validMessage: UIMessage = {

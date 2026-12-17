@@ -1,7 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Must match NEXT_PUBLIC_APP_URL (.env.local) - Better Auth validates the
-// request origin against it, so serving on any other port breaks auth.
+// Must match the server APP_URL (cloudflare.config.ts / NEXT_PUBLIC_APP_URL) -
+// Better Auth validates the request origin against it, so serving on any other
+// port breaks auth.
 const PORT = 3000;
 const baseURL = `http://localhost:${PORT}`;
 
@@ -24,9 +25,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `pnpm dev --port ${PORT}`,
+    command: "pnpm dev",
     url: baseURL,
-    // Reuses a `pnpm dev` you already have running on 3000 instead of
+    // Reuses a dev server you already have running on 3000 instead of
     // starting a second one.
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

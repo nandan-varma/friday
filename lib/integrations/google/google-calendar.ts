@@ -1,25 +1,63 @@
 import { addDays, endOfDay, format, parseISO, subDays } from "date-fns";
 import { and, eq } from "drizzle-orm";
-import { type calendar_v3, google } from "googleapis";
 import { z } from "zod";
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { account } from "@/db/schema/auth";
 import { calendarPreference } from "@/db/schema/calendar";
-import { auth } from "@/lib/auth";
+import { getAuth } from "@/lib/auth";
 import { createLogger } from "@/lib/logger";
 import type { Calendar, CalendarEvent } from "@/types/calendar";
 
 const log = createLogger("google-calendar");
 
-export type GoogleCalendar = calendar_v3.Schema$CalendarListEntry;
-export type GoogleEvent = calendar_v3.Schema$Event;
+export interface GoogleCalendar {
+  id?: string | null;
+  summary?: string | null;
+  description?: string | null;
+  primary?: boolean | null;
+  accessRole?: string | null;
+  backgroundColor?: string | null;
+}
+
+export interface GoogleEventDateTime {
+  date?: string | null;
+  dateTime?: string | null;
+  timeZone?: string | null;
+}
+
+export interface GoogleEventAttendee {
+  email?: string | null;
+}
+
+export interface GoogleEvent {
+  id?: string | null;
+  summary?: string | null;
+  description?: string | null;
+  location?: string | null;
+  start?: GoogleEventDateTime | null;
+  end?: GoogleEventDateTime | null;
+  attendees?: GoogleEventAttendee[] | null;
+  organizer?: { self?: boolean | null } | null;
+  htmlLink?: string | null;
+  recurringEventId?: string | null;
+}
+
+interface CalendarListResponse {
+  items?: GoogleCalendar[] | null;
+}
+
+interface EventsListResponse {
+  items?: GoogleEvent[] | null;
+}
+
+const GOOGLE_CALENDAR_API = "https://www.googleapis.com/calendar/v3";
 
 const selectedCalendarIdsSchema = z.array(z.string().min(1)).max(100);
 
 // Google account linked via Better Auth (`socialProviders.google`). OAuth
 // tokens and refresh live in Better Auth's own `account` table.
 async function getGoogleAccount(userId: string) {
-  const [row] = await db
+  const [row] = await getDb()
     .select()
     .from(account)
     .where(and(eq(account.userId, userId), eq(account.providerId, "google")))
@@ -35,21 +73,45 @@ export async function isGoogleCalendarConnected(
   return scopes.has("https://www.googleapis.com/auth/calendar");
 }
 
-async function getCalendarClient(userId: string) {
+async function googleCalendarRequest<T>(
+  userId: string,
+  path: string,
+  init?: { method?: "POST" | "PATCH" | "DELETE"; body?: unknown },
+): Promise<T> {
   const googleAccount = await getGoogleAccount(userId);
   if (!googleAccount) {
     log.warn("no linked google account", { userId });
     throw new Error("Google account not connected");
   }
 
-  const { accessToken } = await auth.api.getAccessToken({
+  // Better Auth refreshes the access token when it has expired.
+  const { accessToken } = await getAuth().api.getAccessToken({
     body: { accountId: googleAccount.id, userId },
   });
   log.debug("access token acquired", { userId, accountId: googleAccount.id });
 
-  const oauth2Client = new google.auth.OAuth2();
-  oauth2Client.setCredentials({ access_token: accessToken });
-  return google.calendar({ version: "v3", auth: oauth2Client });
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${accessToken}`,
+  };
+  if (init?.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  const response = await fetch(`${GOOGLE_CALENDAR_API}${path}`, {
+    method: init?.method ?? "GET",
+    headers,
+    body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
+  });
+  if (!response.ok) {
+    const errorBody = await response.text().catch(() => "");
+    throw new Error(
+      `Google Calendar API request failed (${response.status}): ${errorBody.slice(0, 500)}`,
+    );
+  }
+  if (response.status === 204) {
+    return undefined as T;
+  }
+  return (await response.json()) as T;
 }
 
 // Transform GoogleEvent to CalendarEvent
@@ -123,12 +185,11 @@ export function transformGoogleEventToCalendarEvent(
 export async function fetchGoogleCalendars(
   userId: string,
 ): Promise<GoogleCalendar[]> {
-  const calendar = await getCalendarClient(userId);
-  const response = await calendar.calendarList.list({
-    showHidden: false,
-    showDeleted: false,
-  });
-  const items = response.data.items || [];
+  const response = await googleCalendarRequest<CalendarListResponse>(
+    userId,
+    "/users/me/calendarList?showHidden=false&showDeleted=false",
+  );
+  const items = response.items || [];
   log.debug("fetched calendars", { userId, count: items.length });
   return items;
 }
@@ -147,16 +208,18 @@ export async function fetchGoogleEvents(
   calendarId: string,
   options?: { timeMin?: Date; timeMax?: Date; maxResults?: number },
 ): Promise<GoogleEvent[]> {
-  const calendar = await getCalendarClient(userId);
-  const response = await calendar.events.list({
-    calendarId,
-    timeMin: options?.timeMin?.toISOString(),
-    timeMax: options?.timeMax?.toISOString(),
-    maxResults: options?.maxResults || 250,
-    singleEvents: true,
+  const params = new URLSearchParams({
+    maxResults: String(options?.maxResults || 250),
+    singleEvents: "true",
     orderBy: "startTime",
   });
-  const items = response.data.items || [];
+  if (options?.timeMin) params.set("timeMin", options.timeMin.toISOString());
+  if (options?.timeMax) params.set("timeMax", options.timeMax.toISOString());
+  const response = await googleCalendarRequest<EventsListResponse>(
+    userId,
+    `/calendars/${encodeURIComponent(calendarId)}/events?${params.toString()}`,
+  );
+  const items = response.items || [];
   log.debug("fetched events", { userId, calendarId, count: items.length });
   return items;
 }
@@ -166,7 +229,7 @@ export async function fetchGoogleEvents(
 export async function getSelectedCalendarIds(
   userId: string,
 ): Promise<string[] | null> {
-  const [pref] = await db
+  const [pref] = await getDb()
     .select()
     .from(calendarPreference)
     .where(eq(calendarPreference.userId, userId))
@@ -245,7 +308,7 @@ function toGoogleDateFields(
   end: Date,
   allDay?: boolean,
   timeZone?: string,
-): Pick<calendar_v3.Schema$Event, "start" | "end"> {
+): Pick<GoogleEvent, "start" | "end"> {
   if (allDay) {
     return {
       start: { date: format(start, "yyyy-MM-dd") },
@@ -272,24 +335,27 @@ export async function createGoogleEvent(
     timeZone?: string;
   },
 ): Promise<GoogleEvent> {
-  const calendar = await getCalendarClient(userId);
-  const response = await calendar.events.insert({
-    calendarId,
-    requestBody: {
-      summary: event.summary,
-      description: event.description,
-      location: event.location,
-      ...toGoogleDateFields(
-        event.start,
-        event.end,
-        event.allDay,
-        event.timeZone,
-      ),
-      attendees: event.attendees?.map((email) => ({ email })),
+  const created = await googleCalendarRequest<GoogleEvent>(
+    userId,
+    `/calendars/${encodeURIComponent(calendarId)}/events`,
+    {
+      method: "POST",
+      body: {
+        summary: event.summary,
+        description: event.description,
+        location: event.location,
+        ...toGoogleDateFields(
+          event.start,
+          event.end,
+          event.allDay,
+          event.timeZone,
+        ),
+        attendees: event.attendees?.map((email) => ({ email })),
+      },
     },
-  });
-  log.info("created event", { userId, calendarId, eventId: response.data.id });
-  return response.data;
+  );
+  log.info("created event", { userId, calendarId, eventId: created.id });
+  return created;
 }
 
 export async function updateGoogleEvent(
@@ -307,9 +373,7 @@ export async function updateGoogleEvent(
     timeZone?: string;
   },
 ): Promise<GoogleEvent> {
-  const calendar = await getCalendarClient(userId);
-
-  const requestBody: calendar_v3.Schema$Event = {};
+  const requestBody: GoogleEvent = {};
   if (updates.summary !== undefined) requestBody.summary = updates.summary;
   if (updates.description !== undefined)
     requestBody.description = updates.description;
@@ -328,13 +392,13 @@ export async function updateGoogleEvent(
   if (updates.attendees !== undefined)
     requestBody.attendees = updates.attendees.map((email) => ({ email }));
 
-  const response = await calendar.events.patch({
-    calendarId,
-    eventId,
-    requestBody,
-  });
+  const updated = await googleCalendarRequest<GoogleEvent>(
+    userId,
+    `/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`,
+    { method: "PATCH", body: requestBody },
+  );
   log.info("updated event", { userId, calendarId, eventId });
-  return response.data;
+  return updated;
 }
 
 export async function deleteGoogleEvent(
@@ -342,8 +406,11 @@ export async function deleteGoogleEvent(
   calendarId: string,
   eventId: string,
 ): Promise<void> {
-  const calendar = await getCalendarClient(userId);
-  await calendar.events.delete({ calendarId, eventId });
+  await googleCalendarRequest<void>(
+    userId,
+    `/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`,
+    { method: "DELETE" },
+  );
   log.info("deleted event", { userId, calendarId, eventId });
 }
 
@@ -351,7 +418,7 @@ export async function updateSelectedCalendars(
   userId: string,
   calendarIds: string[],
 ): Promise<void> {
-  await db
+  await getDb()
     .insert(calendarPreference)
     .values({
       userId,

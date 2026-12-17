@@ -4,28 +4,35 @@ This document provides coding standards and operational guidelines for AI agents
 
 ## Project Overview
 
-Friday is a Next.js 16.1.1 application built with:
+Friday is a Next.js 16 App Router application running on Cloudflare Workers via vinext (Next.js APIs on Vite), built with:
 
-- React 19.2.3
-- TypeScript 5.x
+- React 19.3
+- TypeScript 7
 - Tailwind CSS v4
 - shadcn/ui component library
 - Base UI React primitives
 - pnpm package manager
+- Cloudflare Workers (Hyperdrive → Neon Postgres, `ChatStream` Durable Object, Rate Limiting binding) — configuration in `cloudflare.config.ts`
 
 ## Build, Lint, and Test Commands
 
 ### Development Workflow
 
 ```bash
-# Start development server
+# Start development server (vinext on Vite, must be port 3000 for auth)
 pnpm dev
 
-# Build for production
-pnpm build
+# Build for production (Cloudflare Worker)
+pnpm run build
 
-# Start production server
-pnpm start
+# Preview the built Worker locally
+pnpm run start
+
+# Deploy to Cloudflare Workers (friday.nandanvarma.com)
+pnpm run deploy
+
+# Generate Worker binding types after editing cloudflare.config.ts
+pnpm exec cf workers types
 
 # Run linter
 pnpm lint
@@ -345,13 +352,3 @@ chore: update dependencies
 ---
 
 This document should be updated as the codebase evolves. When making changes to coding standards, update this file and communicate changes to the team.
-
-<!-- BEGIN:nextjs-agent-rules -->
-
-# This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->

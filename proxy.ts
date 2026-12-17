@@ -1,7 +1,7 @@
-import { headers } from "next/headers";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { withRequestDb } from "@/db";
+import { getAuth } from "@/lib/auth";
 import { createLogger } from "@/lib/logger";
 
 const log = createLogger("proxy");
@@ -16,7 +16,7 @@ function isPublicRoute(pathname: string): boolean {
   );
 }
 
-export async function proxy(request: NextRequest) {
+export const proxy = withRequestDb(async (request: NextRequest) => {
   const pathname = request.nextUrl.pathname;
 
   if (pathname !== "/" && isPublicRoute(pathname)) {
@@ -25,8 +25,8 @@ export async function proxy(request: NextRequest) {
   }
 
   try {
-    const session = await auth.api.getSession({
-      headers: await headers(),
+    const session = await getAuth().api.getSession({
+      headers: request.headers,
     });
 
     if (!session?.user) {
@@ -54,7 +54,7 @@ export async function proxy(request: NextRequest) {
     log.error("session check failed, redirecting to /auth", pathname, error);
     return NextResponse.redirect(new URL("/auth", request.url));
   }
-}
+});
 
 export const config = {
   matcher: [

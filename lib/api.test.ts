@@ -8,11 +8,13 @@ import { z } from "zod";
 let currentSession: { user: { id: string } } | null = null;
 mock.module("@/lib/auth", {
   exports: {
-    auth: { api: { getSession: async () => currentSession } },
+    getAuth: () => ({
+      api: { getSession: async () => currentSession },
+    }),
   },
 });
-mock.module("next/headers", {
-  exports: { headers: async () => new Headers() },
+mock.module("@/lib/request-headers", {
+  exports: { getRequestHeaders: async () => new Headers() },
 });
 
 const schema = z.object({ name: z.string().min(1) });
@@ -42,7 +44,7 @@ test("parseJsonBody returns a 400 response for a schema mismatch", async () => {
   const result = await parseJsonBody(request, schema);
   assert.equal(result.data, null);
   assert.equal(result.error?.status, 400);
-  const body = await result.error?.json();
+  const body = (await result.error?.json()) as { error: string };
   assert.equal(body.error, "Validation failed");
 });
 
@@ -54,7 +56,7 @@ test("parseJsonBody returns a 400 response for invalid JSON", async () => {
   const result = await parseJsonBody(request, schema);
   assert.equal(result.data, null);
   assert.equal(result.error?.status, 400);
-  const body = await result.error?.json();
+  const body = (await result.error?.json()) as { error: string };
   assert.equal(body.error, "Request body must be valid JSON");
 });
 

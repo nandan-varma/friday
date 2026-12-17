@@ -1,3 +1,4 @@
+import { withRequestDb } from "@/db";
 import { getAuthenticatedUserId } from "@/lib/api";
 import {
   getSelectedCalendarIds,
@@ -10,7 +11,7 @@ const log = createLogger("api/integrations/google");
 // GET /api/integrations/google - Connection status
 // Connecting/disconnecting happens directly through Better Auth's client
 // (authClient.linkSocial / authClient.unlinkAccount), no custom OAuth flow needed.
-export async function GET() {
+async function handleGet() {
   const userId = await getAuthenticatedUserId();
   if (!userId) {
     log.warn("unauthorized request");
@@ -30,3 +31,5 @@ export async function GET() {
     selectedCalendarIds,
   });
 }
+
+export const GET = withRequestDb(handleGet);

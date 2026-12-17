@@ -1,12 +1,13 @@
 import { UI_MESSAGE_STREAM_HEADERS } from "ai";
+import { withRequestDb } from "@/db";
 import { getAuthenticatedUserId } from "@/lib/api";
 import { readChat } from "@/lib/chat-store";
+import { resumeChatStream } from "@/lib/chat-stream";
 import { createLogger } from "@/lib/logger";
-import { getStreamContext } from "@/lib/resumable-stream-context";
 
 const log = createLogger("api/chat/stream");
 
-export async function GET(
+async function handleGet(
   _req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -14,11 +15,6 @@ export async function GET(
   if (!userId) {
     log.warn("unauthorized resume attempt");
     return new Response("Unauthorized", { status: 401 });
-  }
-
-  const streamContext = getStreamContext();
-  if (!streamContext) {
-    return new Response(null, { status: 204 });
   }
 
   const { id } = await params;
@@ -37,10 +33,17 @@ export async function GET(
     streamId: chatRow.activeStreamId,
     userId,
   });
-  return new Response(
-    await streamContext.resumeExistingStream(chatRow.activeStreamId),
-    {
-      headers: UI_MESSAGE_STREAM_HEADERS,
-    },
-  );
+  const body = await resumeChatStream(id, chatRow.activeStreamId);
+  if (!body) {
+    log.debug("stream not available in ChatStream", {
+      chatId: id,
+      streamId: chatRow.activeStreamId,
+    });
+    return new Response(null, { status: 204 });
+  }
+  return new Response(body, {
+    headers: UI_MESSAGE_STREAM_HEADERS,
+  });
 }
+
+export const GET = withRequestDb(handleGet);

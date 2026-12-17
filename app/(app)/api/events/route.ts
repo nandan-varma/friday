@@ -1,3 +1,4 @@
+import { withRequestDb } from "@/db";
 import { getAuthenticatedUserId, parseJsonBody } from "@/lib/api";
 import {
   createGoogleEvent,
@@ -59,7 +60,7 @@ async function userCanAccessCalendar(userId: string, calendarId: string) {
 }
 
 // GET /api/events - Fetch events from Google Calendar
-export async function GET(request: Request) {
+async function handleGet(request: Request) {
   const userId = await getAuthenticatedUserId();
   if (!userId) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -134,7 +135,7 @@ export async function GET(request: Request) {
 }
 
 // POST /api/events - Create event in Google Calendar
-export async function POST(request: Request) {
+async function handlePost(request: Request) {
   const userId = await getAuthenticatedUserId();
   if (!userId) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -193,7 +194,7 @@ export async function POST(request: Request) {
 }
 
 // PATCH /api/events - Update event in Google Calendar
-export async function PATCH(request: Request) {
+async function handlePatch(request: Request) {
   const userId = await getAuthenticatedUserId();
   if (!userId) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -260,7 +261,7 @@ export async function PATCH(request: Request) {
 }
 
 // DELETE /api/events - Delete event from Google Calendar
-export async function DELETE(request: Request) {
+async function handleDelete(request: Request) {
   const userId = await getAuthenticatedUserId();
   if (!userId) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -288,3 +289,8 @@ export async function DELETE(request: Request) {
     return Response.json({ error: "Failed to delete event" }, { status: 500 });
   }
 }
+
+export const GET = withRequestDb(handleGet);
+export const POST = withRequestDb(handlePost);
+export const PATCH = withRequestDb(handlePatch);
+export const DELETE = withRequestDb(handleDelete);

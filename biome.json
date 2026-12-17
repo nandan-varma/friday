@@ -3,14 +3,17 @@
   "files": {
     "includes": [
       "**",
-      "!**/.next",
       "!**/node_modules",
       "!**/build",
       "!**/coverage",
       "!**/drizzle/meta",
       "!**/test-results",
       "!**/playwright-report",
-      "!public"
+      "!public",
+      "!**/.cloudflare",
+      "!**/.vinext",
+      "!**/dist",
+      "!**/.next"
     ]
   },
   "formatter": {
