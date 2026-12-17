@@ -64,7 +64,7 @@ mock.module("@/lib/chat-store", {
   },
 });
 
-mock.module("@/agents/chat-agent", { exports: { chatAgent: {} } });
+mock.module("@/agents/chat-agent", { exports: { getChatAgent: () => ({}) } });
 let startStreamCalls: Array<{ chatId: string; streamId: string }> = [];
 mock.module("@/lib/chat-stream", {
   exports: {

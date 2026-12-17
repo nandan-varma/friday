@@ -5,15 +5,13 @@ import {
   type UIMessage,
 } from "ai";
 import { z } from "zod";
-import { chatAgent } from "@/agents/chat-agent";
+import { getChatAgent } from "@/agents/chat-agent";
 import { holdDbClient, withRequestDb } from "@/db";
 import { getAuthenticatedUserId, parseJsonBody } from "@/lib/api";
 import { readChat, saveChat } from "@/lib/chat-store";
 import { startChatStream } from "@/lib/chat-stream";
 import { createLogger } from "@/lib/logger";
 import { chatRatelimit } from "@/lib/ratelimit";
-
-export const maxDuration = 30;
 
 const log = createLogger("api/chat");
 const chatRequestSchema = z.object({
@@ -106,7 +104,7 @@ async function handlePost(req: Request) {
 
   try {
     return await createAgentUIStreamResponse({
-      agent: chatAgent,
+      agent: getChatAgent(),
       uiMessages: messages,
       options: { userId },
       generateMessageId: generateId,
