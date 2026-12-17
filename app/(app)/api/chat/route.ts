@@ -9,9 +9,9 @@ import { chatAgent } from "@/agents/chat-agent";
 import { holdDbClient, withRequestDb } from "@/db";
 import { getAuthenticatedUserId, parseJsonBody } from "@/lib/api";
 import { readChat, saveChat } from "@/lib/chat-store";
+import { startChatStream } from "@/lib/chat-stream";
 import { createLogger } from "@/lib/logger";
 import { chatRatelimit } from "@/lib/ratelimit";
-import { getStreamContext } from "@/lib/resumable-stream-context";
 
 export const maxDuration = 30;
 
@@ -110,7 +110,6 @@ async function handlePost(req: Request) {
       uiMessages: messages,
       options: { userId },
       generateMessageId: generateId,
-      abortSignal: req.signal,
       onFinish: async ({ messages: finalMessages }) => {
         try {
           log.info("agent finished", {
@@ -130,16 +129,18 @@ async function handlePost(req: Request) {
       },
       async consumeSseStream({ stream }) {
         try {
-          const streamContext = getStreamContext();
-          if (!streamContext) return;
           const streamId = generateId();
           log.debug("creating resumable stream", {
             userId,
             chatId: id,
             streamId,
           });
-          await streamContext.createNewResumableStream(streamId, () => stream);
+          // Start pumping the tee'd SSE stream into the chat's Durable Object
+          // immediately, then record the active stream id so a reconnecting
+          // client can find it.
+          const pump = startChatStream(id, streamId, stream);
           await saveChat({ id, userId, messages, activeStreamId: streamId });
+          await pump;
         } finally {
           callbackDone();
         }
