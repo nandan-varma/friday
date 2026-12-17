@@ -2,7 +2,7 @@
 # Clean-checkout smoke test: clones this repo's current HEAD into a fresh
 # /tmp directory and runs a real install + build + unit/integration test
 # cycle there. Confirms the app doesn't secretly depend on local state (node_modules
-# drift, .next/.vinext cache, uncommitted files) that wouldn't exist for a fresh clone/CI runner.
+# drift, .vinext cache, uncommitted files) that wouldn't exist for a fresh clone/CI runner.
 #
 # Only exercises committed history - uncommitted changes aren't included,
 # same as a CI checkout. Doesn't run e2e (needs real Google/OpenAI/Hyperdrive
@@ -39,7 +39,7 @@ echo "==> Linting"
 pnpm run lint
 
 echo "==> Building (vinext)"
-pnpm run build:vinext
+pnpm run build
 
 echo "==> Running unit/integration tests"
 pnpm test

@@ -1,10 +1,10 @@
-import { headers } from "next/headers";
 import type { z } from "zod";
 import { getAuth } from "@/lib/auth";
+import { getRequestHeaders } from "@/lib/request-headers";
 
 export async function getAuthenticatedUserId(): Promise<string | null> {
   const session = await getAuth().api.getSession({
-    headers: await headers(),
+    headers: await getRequestHeaders(),
   });
   return session?.user.id ?? null;
 }

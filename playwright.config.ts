@@ -25,7 +25,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "pnpm dev:vinext",
+    command: "pnpm dev",
     url: baseURL,
     // Reuses a dev server you already have running on 3000 instead of
     // starting a second one.

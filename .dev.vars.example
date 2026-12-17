@@ -1,4 +1,4 @@
-# Local Worker secrets for `pnpm dev:vinext` (copy to .dev.vars).
+# Local Worker secrets for `pnpm dev` (copy to .dev.vars).
 AUTH_SECRET="generate-a-random-secret-with-at-least-32-characters"
 GOOGLE_CREDENTIALS='{"web":{"client_id":"your-google-client-id","client_secret":"your-google-client-secret"}}'
 OPENAI_API_KEY="your-openai-api-key"

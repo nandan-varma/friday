@@ -16,7 +16,7 @@ A calendar app for busy people: Google Calendar sync, an AI assistant that can r
 pnpm install
 cp .env.example .env.local      # fill in values
 cp .dev.vars.example .dev.vars  # fill in Worker secrets
-pnpm dev:vinext                 # http://localhost:3000
+pnpm dev                        # http://localhost:3000
 ```
 
 The Cloudflare Vite plugin reads the local Hyperdrive connection string from the
@@ -24,7 +24,6 @@ shell or a Vite env file, not `.dev.vars`. Set
 `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` in `.env.local` to
 the same value as `DATABASE_URL`.
 
-`pnpm dev` (`next dev`) still works for the Next.js toolchain.
 
 ## Checks
 
@@ -33,16 +32,16 @@ pnpm exec cf workers types   # after changing bindings in cloudflare.config.ts
 pnpm exec tsc --noEmit
 pnpm run lint                # biome lint .
 pnpm test                    # node:test via tsx
-pnpm run build:vinext        # production Worker build
-pnpm run start:vinext        # preview the built Worker locally
-pnpm test:e2e                # Playwright against pnpm dev:vinext on :3000
+pnpm run build               # production Worker build
+pnpm run start               # preview the built Worker locally
+pnpm test:e2e                # Playwright against pnpm dev on :3000
 pnpm test:smoke              # clean-checkout install/typecheck/lint/build/test
 ```
 
 ## Deploy
 
 ```bash
-pnpm run deploy:vinext
+pnpm run deploy
 ```
 
 Deploys the `friday` Worker to Cloudflare Workers at

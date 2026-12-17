@@ -220,9 +220,6 @@ importers:
       lucide-react:
         specifier: ^1.66.0
         version: 1.66.0(@types/react@19.3.0)(react@19.3.1)
-      next:
-        specifier: 16.5.1
-        version: 16.5.1(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.0)(@playwright/test@1.64.1)(@types/node@26.6.6)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       next-themes:
         specifier: ^0.4.6
         version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4805,7 +4802,8 @@ snapshots:
   '@neondatabase/serverless@1.2.0':
     optional: true
 
-  '@next/env@16.5.1': {}
+  '@next/env@16.5.1':
+    optional: true
 
   '@next/safe-image-optimization-darwin-arm64@0.0.5':
     optional: true
@@ -4853,6 +4851,7 @@ snapshots:
       '@next/safe-image-optimization-webcontainers-wasm': 0.0.5
       '@next/safe-image-optimization-win32-arm64-msvc': 0.0.5
       '@next/safe-image-optimization-win32-x64-msvc': 0.0.5
+    optional: true
 
   '@next/swc-darwin-arm64@16.5.1':
     optional: true
@@ -5125,7 +5124,8 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@swc/helpers@0.5.24': {}
+  '@swc/helpers@0.5.24':
+    optional: true
 
   '@tailwindcss/node@4.3.3':
     dependencies:
@@ -5613,7 +5613,8 @@ snapshots:
 
   cli-spinners@2.9.2: {}
 
-  client-only@0.0.1: {}
+  client-only@0.0.1:
+    optional: true
 
   clsx@2.1.1: {}
 
@@ -6290,6 +6291,7 @@ snapshots:
       - '@next/safe-image-optimization-wasm32'
       - '@types/node'
       - babel-plugin-macros
+    optional: true
 
   node-releases@2.0.63: {}
 
@@ -6454,6 +6456,7 @@ snapshots:
       nanoid: 3.3.18
       picocolors: 1.1.1
       source-map-js: 1.2.2
+    optional: true
 
   postcss@8.5.28:
     dependencies:
@@ -6808,6 +6811,7 @@ snapshots:
     optionalDependencies:
       '@babel/core': 7.29.7(supports-color@8.1.1)
       babel-plugin-macros: 3.1.0
+    optional: true
 
   supports-color@10.2.2: {}
 

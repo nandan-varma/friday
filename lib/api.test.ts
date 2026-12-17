@@ -13,8 +13,8 @@ mock.module("@/lib/auth", {
     }),
   },
 });
-mock.module("next/headers", {
-  exports: { headers: async () => new Headers() },
+mock.module("@/lib/request-headers", {
+  exports: { getRequestHeaders: async () => new Headers() },
 });
 
 const schema = z.object({ name: z.string().min(1) });
