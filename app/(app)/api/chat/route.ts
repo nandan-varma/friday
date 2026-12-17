@@ -29,15 +29,15 @@ async function handlePost(req: Request) {
     return new Response("Unauthorized", { status: 401 });
   }
 
-  // Rate limiting is a safety net, not core functionality - if Redis is
-  // unreachable, let the request through rather than 500ing chat entirely.
+  // Rate limiting is a safety net, not core functionality - if the binding
+  // check fails, let the request through rather than 500ing chat entirely.
   try {
-    const { success, remaining } = await chatRatelimit.limit(userId);
+    const { success } = await chatRatelimit.limit(userId);
     if (!success) {
       log.warn("rate limited", { userId });
       return new Response("Too many requests", { status: 429 });
     }
-    log.debug("rate limit ok", { userId, remaining });
+    log.debug("rate limit ok", { userId });
   } catch (error) {
     log.error("rate limit check failed, allowing request", { userId, error });
   }
