@@ -14,14 +14,6 @@ mock.module("@/lib/auth", {
 mock.module("@/lib/request-headers", {
   exports: { getRequestHeaders: async () => new Headers() },
 });
-mock.module("@/db", {
-  exports: {
-    withRequestDb: <Args extends unknown[]>(
-      handler: (...args: Args) => unknown,
-    ) => handler,
-    holdDbClient: () => {},
-  },
-});
 
 let chatRow: { activeStreamId: string | null } | null = null;
 mock.module("@/lib/chat-store", {

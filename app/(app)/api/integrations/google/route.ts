@@ -1,4 +1,3 @@
-import { withRequestDb } from "@/db";
 import { getAuthenticatedUserId } from "@/lib/api";
 import {
   getSelectedCalendarIds,
@@ -32,4 +31,4 @@ async function handleGet() {
   });
 }
 
-export const GET = withRequestDb(handleGet);
+export const GET = handleGet;

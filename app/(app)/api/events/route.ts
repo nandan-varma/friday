@@ -1,4 +1,3 @@
-import { withRequestDb } from "@/db";
 import { getAuthenticatedUserId, parseJsonBody } from "@/lib/api";
 import {
   createGoogleEvent,
@@ -11,6 +10,7 @@ import {
   transformGoogleEventToCalendarEvent,
   updateGoogleEvent,
 } from "@/lib/integrations/google/google-calendar";
+import type { Calendar as SdkCalendar } from "@calendar-sdk/core";
 import { createLogger } from "@/lib/logger";
 import {
   calendarEventInputSchema,
@@ -44,12 +44,10 @@ const ianaTimeZone = z.string().refine((value) => {
   }
 }, "Invalid IANA time zone");
 
-function toCalendars(
-  googleCalendars: Awaited<ReturnType<typeof fetchGoogleCalendars>>,
-): Calendar[] {
+function toCalendars(googleCalendars: SdkCalendar[]): Calendar[] {
   return googleCalendars.map((cal, index) => ({
-    id: cal.id ?? "primary",
-    name: cal.summary || "Untitled Calendar",
+    id: cal.id,
+    name: cal.name || "Untitled Calendar",
     color: CALENDAR_COLORS[index % CALENDAR_COLORS.length],
     checked: true,
   }));
@@ -103,15 +101,10 @@ async function handleGet(request: Request) {
           { status: 400 },
         );
       }
-      const events = await fetchGoogleEvents(userId, calendarId, {
+      googleEvents = await fetchGoogleEvents(userId, calendarId, {
         timeMin: start ? new Date(start) : undefined,
         timeMax: end ? new Date(end) : undefined,
       });
-      googleEvents = events.map((event) => ({
-        ...event,
-        calendarId,
-        accessRole: calendar?.accessRole ?? undefined,
-      }));
     } else {
       googleEvents = await fetchAllSelectedCalendarEvents(userId, {
         timeMin: start ? new Date(start) : undefined,
@@ -119,11 +112,14 @@ async function handleGet(request: Request) {
       });
     }
 
+    const accessRoles = new Map(
+      googleCalendars.map((calendar) => [calendar.id, calendar.accessRole]),
+    );
     const events = googleEvents.map((event) =>
       transformGoogleEventToCalendarEvent(
         event,
         calendars,
-        event.accessRole || undefined,
+        accessRoles.get(event.calendarId),
       ),
     );
 
@@ -182,7 +178,7 @@ async function handlePost(request: Request) {
     const calendar = googleCalendars.find((cal) => cal.id === calendarId);
 
     const createdEvent = transformGoogleEventToCalendarEvent(
-      { ...createdGoogleEvent, calendarId },
+      createdGoogleEvent,
       calendars,
       calendar?.accessRole || undefined,
     );
@@ -249,7 +245,7 @@ async function handlePatch(request: Request) {
     const calendar = googleCalendars.find((cal) => cal.id === calendarId);
 
     const updatedEvent = transformGoogleEventToCalendarEvent(
-      { ...updatedGoogleEvent, calendarId },
+      updatedGoogleEvent,
       calendars,
       calendar?.accessRole || undefined,
     );
@@ -290,7 +286,7 @@ async function handleDelete(request: Request) {
   }
 }
 
-export const GET = withRequestDb(handleGet);
-export const POST = withRequestDb(handlePost);
-export const PATCH = withRequestDb(handlePatch);
-export const DELETE = withRequestDb(handleDelete);
+export const GET = handleGet;
+export const POST = handlePost;
+export const PATCH = handlePatch;
+export const DELETE = handleDelete;

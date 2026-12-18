@@ -22,9 +22,7 @@ export default defineConfig(({ mode }) => ({
           ? "https://friday.nandanvarma.com"
           : "http://localhost:3000",
       ),
-      HYPERDRIVE: bindings.hyperdrive({
-        id: "7904a9f3d92b4d36877ee83df0e52d59",
-      }),
+      DB: bindings.d1({ id: "e4f811d6-739f-4680-8e6c-75ea0e9cab40" }),
       CHAT_RATE_LIMITER: bindings.rateLimit({
         namespace: "2001",
         simple: { limit: 20, period: 60 },

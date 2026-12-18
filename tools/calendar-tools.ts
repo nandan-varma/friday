@@ -1,3 +1,4 @@
+import { isAllDay } from "@calendar-sdk/core";
 import { tool } from "ai";
 import { z } from "zod";
 import {
@@ -105,11 +106,11 @@ export const calendarTools = {
       return {
         calendars: calendars.map((cal) => ({
           id: cal.id,
-          name: cal.summary,
+          name: cal.name,
           description: cal.description,
           primary: cal.primary,
           accessRole: cal.accessRole,
-          backgroundColor: cal.backgroundColor,
+          backgroundColor: cal.color,
         })),
         count: calendars.length,
       };
@@ -131,13 +132,16 @@ export const calendarTools = {
       return {
         events: events.map((e) => ({
           id: e.id,
-          title: e.summary,
+          title: e.title,
           description: e.description,
-          start: e.start?.dateTime || e.start?.date,
-          end: e.end?.dateTime || e.end?.date,
+          start: isAllDay(e.start) ? e.start.date : e.start.dateTime,
+          end: isAllDay(e.end) ? e.end.date : e.end.dateTime,
           location: e.location,
           calendarId: e.calendarId,
-          attendees: e.attendees?.map((a) => a.email),
+          attendees:
+            e.attendees.length > 0
+              ? e.attendees.map((a) => a.email)
+              : undefined,
           htmlLink: e.htmlLink,
         })),
         count: events.length,
@@ -161,11 +165,14 @@ export const calendarTools = {
       });
       return {
         events: events.map((e) => ({
-          title: e.summary,
-          start: e.start?.dateTime || e.start?.date,
-          end: e.end?.dateTime || e.end?.date,
+          title: e.title,
+          start: isAllDay(e.start) ? e.start.date : e.start.dateTime,
+          end: isAllDay(e.end) ? e.end.date : e.end.dateTime,
           location: e.location,
-          attendees: e.attendees?.map((a) => a.email),
+          attendees:
+            e.attendees.length > 0
+              ? e.attendees.map((a) => a.email)
+              : undefined,
         })),
         count: events.length,
       };
@@ -192,7 +199,7 @@ export const calendarTools = {
       return {
         success: true,
         eventId: event.id,
-        title: event.summary,
+        title: event.title,
         htmlLink: event.htmlLink,
       };
     },
@@ -219,7 +226,7 @@ export const calendarTools = {
           location,
         },
       );
-      return { success: true, eventId: event.id, title: event.summary };
+      return { success: true, eventId: event.id, title: event.title };
     },
   }),
 

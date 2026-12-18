@@ -5,7 +5,7 @@ A calendar app for busy people: Google Calendar sync, an AI assistant that can r
 ## Stack
 
 - [vinext](https://vinext.dev) (Next.js 16 App Router running on Vite) deployed as a Cloudflare Worker
-- [Better Auth](https://www.better-auth.com) (email/password, passkeys, Google OAuth) with Drizzle ORM on Neon Postgres via Cloudflare Hyperdrive
+- [Better Auth](https://www.better-auth.com) (email/password, passkeys, Google OAuth) with Drizzle ORM on Cloudflare D1
 - AI SDK v7 (`ToolLoopAgent` + OpenAI) with per-chat resumable streams in a Durable Object
 - Cloudflare Workers Rate Limiting binding for chat rate limits
 - Tailwind CSS v4, shadcn/ui, Base UI
@@ -19,10 +19,9 @@ cp .dev.vars.example .dev.vars  # fill in Worker secrets
 pnpm dev                        # http://localhost:3000
 ```
 
-The Cloudflare Vite plugin reads the local Hyperdrive connection string from the
-shell or a Vite env file, not `.dev.vars`. Set
-`CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` in `.env.local` to
-the same value as `DATABASE_URL`.
+Local development uses a local D1 database managed by the Cloudflare Vite plugin.
+The schema is defined in `db/schema` and the baseline migration lives in
+`drizzle/`.
 
 
 ## Checks
@@ -48,8 +47,10 @@ Deploys the `friday` Worker to Cloudflare Workers at
 [friday.nandanvarma.com](https://friday.nandanvarma.com). Set the secrets
 `AUTH_SECRET`, `GOOGLE_CREDENTIALS` and `OPENAI_API_KEY` on the Worker, and
 provide `NEXT_PUBLIC_APP_URL=https://friday.nandanvarma.com` at build time.
-`APP_URL`, the `HYPERDRIVE` binding, the `CHAT_RATE_LIMITER` binding and the
-`ChatStream` Durable Object are declared in `cloudflare.config.ts`.
+`APP_URL`, the `DB` D1 binding, the `CHAT_RATE_LIMITER` binding and the
+`ChatStream` Durable Object are declared in `cloudflare.config.ts`. Apply
+migrations to the remote D1 database with
+`pnpm exec cf d1 migrations apply <database-id> --dir drizzle`.
 
 ## Features
 

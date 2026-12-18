@@ -1,5 +1,4 @@
 import { UI_MESSAGE_STREAM_HEADERS } from "ai";
-import { withRequestDb } from "@/db";
 import { getAuthenticatedUserId } from "@/lib/api";
 import { readChat } from "@/lib/chat-store";
 import { resumeChatStream } from "@/lib/chat-stream";
@@ -46,4 +45,4 @@ async function handleGet(
   });
 }
 
-export const GET = withRequestDb(handleGet);
+export const GET = handleGet;

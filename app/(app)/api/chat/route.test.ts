@@ -21,14 +21,6 @@ mock.module("@/lib/auth", {
 mock.module("@/lib/request-headers", {
   exports: { getRequestHeaders: async () => new Headers() },
 });
-mock.module("@/db", {
-  exports: {
-    withRequestDb: <Args extends unknown[]>(
-      handler: (...args: Args) => unknown,
-    ) => handler,
-    holdDbClient: () => {},
-  },
-});
 
 let rateLimitBehavior: "allow" | "block" | "throw" = "allow";
 mock.module("@/lib/ratelimit", {
