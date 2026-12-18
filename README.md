@@ -23,7 +23,6 @@ Local development uses a local D1 database managed by the Cloudflare Vite plugin
 The schema is defined in `db/schema` and the baseline migration lives in
 `drizzle/`.
 
-
 ## Checks
 
 ```bash

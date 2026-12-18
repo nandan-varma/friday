@@ -15,6 +15,7 @@ Friday: a Next.js 16 App Router calendar app with Google Calendar sync and an AI
 - DB: `pnpm db:generate` (Drizzle migrations); apply to D1 with `pnpm exec cf d1 migrations apply <database-id> --dir drizzle`
 
 Configuration is split by runtime:
+
 - Worker bindings/secrets are declared in `cloudflare.config.ts` and read via `import { env } from "cloudflare:workers"`: `APP_URL` (server-side app URL, per mode), `DB` (Cloudflare D1, queried with Drizzle's `drizzle-orm/d1`), `CHAT_RATE_LIMITER` (Workers Rate Limiting, 20/60s, namespace 2001), `CHAT_STREAM` (ChatStream Durable Object, one per chat id, owns the resumable SSE buffer), and secrets `AUTH_SECRET`, `GOOGLE_CREDENTIALS` (JSON), `OPENAI_API_KEY`. For local vinext dev put secrets in `.dev.vars` (see `.dev.vars.example`).
 - `NEXT_PUBLIC_APP_URL` is the build-time client URL (inlined by vinext; must match the server `APP_URL`).
 
