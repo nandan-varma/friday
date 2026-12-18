@@ -1,9 +1,42 @@
 import assert from "node:assert/strict";
 import test, { before, mock } from "node:test";
-import type {
-  GoogleCalendar,
-  GoogleEvent,
-} from "@/lib/integrations/google/google-calendar";
+import {
+  type Calendar as SdkCalendar,
+  type Event as SdkEvent,
+  isAllDay,
+} from "@calendar-sdk/core";
+
+function calendarFixture(
+  overrides: Partial<SdkCalendar> & { id: string },
+): SdkCalendar {
+  return {
+    name: "",
+    primary: false,
+    accessRole: "owner",
+    hidden: false,
+    readOnly: false,
+    raw: {},
+    ...overrides,
+  };
+}
+
+function eventFixture(overrides: Partial<SdkEvent> & { id: string }): SdkEvent {
+  return {
+    calendarId: "primary",
+    title: "",
+    start: { dateTime: "2026-01-01T09:00:00Z" },
+    end: { dateTime: "2026-01-01T09:30:00Z" },
+    allDay: false,
+    status: "confirmed",
+    transparency: "opaque",
+    visibility: "default",
+    attendees: [],
+    recurrenceMaster: true,
+    attachments: [],
+    raw: {},
+    ...overrides,
+  };
+}
 
 let currentSession: { user: { id: string } } | null = {
   user: { id: "user-1" },
@@ -18,20 +51,12 @@ mock.module("@/lib/auth", {
 mock.module("@/lib/request-headers", {
   exports: { getRequestHeaders: async () => new Headers() },
 });
-mock.module("@/db", {
-  exports: {
-    withRequestDb: <Args extends unknown[]>(
-      handler: (...args: Args) => unknown,
-    ) => handler,
-    holdDbClient: () => {},
-  },
-});
 
 let connected = true;
-let calendars: GoogleCalendar[] = [];
-let eventsByCalendar: Record<string, GoogleEvent[]> = {};
-let createdEvent: GoogleEvent | null = null;
-let updatedEvent: GoogleEvent | null = null;
+let calendars: SdkCalendar[] = [];
+let eventsByCalendar: Record<string, SdkEvent[]> = {};
+let createdEvent: SdkEvent | null = null;
+let updatedEvent: SdkEvent | null = null;
 let deleteCalls: Array<{ calendarId: string; eventId: string }> = [];
 let createCalls: Array<{ calendarId: string; event: unknown }> = [];
 let updateCalls: Array<{
@@ -51,7 +76,10 @@ mock.module("@/lib/integrations/google/google-calendar", {
     getGoogleCalendar: async (_userId: string, calendarId: string) =>
       calendars.find((c) => c.id === calendarId) ?? null,
     fetchGoogleEvents: async (_userId: string, calendarId: string) =>
-      eventsByCalendar[calendarId] ?? [],
+      (eventsByCalendar[calendarId] ?? []).map((event) => ({
+        ...event,
+        calendarId,
+      })),
     fetchAllSelectedCalendarEvents: async () =>
       Object.entries(eventsByCalendar).flatMap(([calendarId, events]) =>
         events.map((event) => ({ ...event, calendarId })),
@@ -63,7 +91,7 @@ mock.module("@/lib/integrations/google/google-calendar", {
     ) => {
       createCalls.push({ calendarId, event });
       if (!createdEvent) throw new Error("createdEvent fixture not set");
-      return createdEvent;
+      return { ...createdEvent, calendarId };
     },
     updateGoogleEvent: async (
       _userId: string,
@@ -73,7 +101,7 @@ mock.module("@/lib/integrations/google/google-calendar", {
     ) => {
       updateCalls.push({ calendarId, eventId, updates });
       if (!updatedEvent) throw new Error("updatedEvent fixture not set");
-      return updatedEvent;
+      return { ...updatedEvent, calendarId };
     },
     deleteGoogleEvent: async (
       _userId: string,
@@ -82,13 +110,11 @@ mock.module("@/lib/integrations/google/google-calendar", {
     ) => {
       deleteCalls.push({ calendarId, eventId });
     },
-    transformGoogleEventToCalendarEvent: (
-      event: GoogleEvent & { calendarId: string },
-    ) => ({
+    transformGoogleEventToCalendarEvent: (event: SdkEvent) => ({
       id: event.id,
-      title: event.summary ?? "Untitled Event",
-      start: event.start?.dateTime,
-      end: event.end?.dateTime,
+      title: event.title || "Untitled Event",
+      start: isAllDay(event.start) ? event.start.date : event.start.dateTime,
+      end: isAllDay(event.end) ? event.end.date : event.end.dateTime,
       calendarId: event.calendarId,
       color: "blue",
     }),
@@ -107,7 +133,7 @@ before(async () => {
 test.beforeEach(() => {
   currentSession = { user: { id: "user-1" } };
   connected = true;
-  calendars = [{ id: "primary", accessRole: "owner" } as GoogleCalendar];
+  calendars = [calendarFixture({ id: "primary", name: "Primary" })];
   eventsByCalendar = {};
   createdEvent = null;
   updatedEvent = null;
@@ -149,12 +175,13 @@ test("GET returns 400 when filtering by a calendar the user can't access", async
 
 test("GET returns events transformed from Google's response", async () => {
   eventsByCalendar.primary = [
-    {
+    eventFixture({
       id: "evt-1",
-      summary: "Standup",
+      title: "Standup",
+      calendarId: "primary",
       start: { dateTime: "2026-01-01T09:00:00Z" },
       end: { dateTime: "2026-01-01T09:30:00Z" },
-    },
+    }),
   ];
   const response = await GET(getRequest());
   assert.equal(response.status, 200);
@@ -204,12 +231,13 @@ test("POST returns 400 when the calendar is unavailable", async () => {
 });
 
 test("POST creates the event and returns it transformed", async () => {
-  createdEvent = {
+  createdEvent = eventFixture({
     id: "evt-new",
-    summary: "New event",
+    title: "New event",
+    calendarId: "primary",
     start: { dateTime: "2026-01-01T09:00:00-08:00" },
     end: { dateTime: "2026-01-01T09:30:00-08:00" },
-  };
+  });
   const response = await POST(postRequest(validCreateBody));
   assert.equal(response.status, 201);
   const body = (await response.json()) as { id: string; title: string };
@@ -253,12 +281,13 @@ test("PATCH returns 400 when the calendar is unavailable", async () => {
 });
 
 test("PATCH updates the event and returns it transformed", async () => {
-  updatedEvent = {
+  updatedEvent = eventFixture({
     id: "evt-1",
-    summary: "Updated",
+    title: "Updated",
+    calendarId: "primary",
     start: { dateTime: "2026-01-01T09:00:00-08:00" },
     end: { dateTime: "2026-01-01T09:30:00-08:00" },
-  };
+  });
   const response = await PATCH(patchRequest(validUpdateBody));
   assert.equal(response.status, 200);
   const body = (await response.json()) as { id: string; title: string };

@@ -21,7 +21,6 @@ echo "==> Writing a dummy .env.local (schema-valid, no real credentials)"
 cat > .env.local <<EOF
 AUTH_SECRET="smoke-test-secret-0123456789abcdef0123456789"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
-DATABASE_URL="postgresql://user:password@localhost:5432/smoke_test"
 GOOGLE_CREDENTIALS='{"web":{"client_id":"smoke-test-client-id","client_secret":"smoke-test-client-secret"}}'
 OPENAI_API_KEY="sk-smoke-test"
 EOF

@@ -12,7 +12,7 @@ Friday is a Next.js 16 App Router application running on Cloudflare Workers via 
 - shadcn/ui component library
 - Base UI React primitives
 - pnpm package manager
-- Cloudflare Workers (Hyperdrive → Neon Postgres, `ChatStream` Durable Object, Rate Limiting binding) — configuration in `cloudflare.config.ts`
+- Cloudflare Workers (D1, `ChatStream` Durable Object, Rate Limiting binding) — configuration in `cloudflare.config.ts`
 
 ## Build, Lint, and Test Commands
 

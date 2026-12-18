@@ -2,8 +2,7 @@ import type { Page } from "@playwright/test";
 
 // `-@friday-test.local` domain never resolves; Better Auth's email/password
 // flow doesn't verify addresses before sign-up, so it's a safe, unique
-// throwaway identity per test run. `global-teardown.ts` deletes anything
-// under this domain from the database after the suite finishes.
+// throwaway identity per test run.
 export function uniqueTestEmail(): string {
   return `e2e-${Date.now()}-${Math.random().toString(36).slice(2)}@friday-test.local`;
 }

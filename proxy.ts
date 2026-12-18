@@ -1,6 +1,5 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { withRequestDb } from "@/db";
 import { getAuth } from "@/lib/auth";
 import { createLogger } from "@/lib/logger";
 
@@ -16,7 +15,7 @@ function isPublicRoute(pathname: string): boolean {
   );
 }
 
-export const proxy = withRequestDb(async (request: NextRequest) => {
+export const proxy = async (request: NextRequest) => {
   const pathname = request.nextUrl.pathname;
 
   if (pathname !== "/" && isPublicRoute(pathname)) {
@@ -54,7 +53,7 @@ export const proxy = withRequestDb(async (request: NextRequest) => {
     log.error("session check failed, redirecting to /auth", pathname, error);
     return NextResponse.redirect(new URL("/auth", request.url));
   }
-});
+};
 
 export const config = {
   matcher: [

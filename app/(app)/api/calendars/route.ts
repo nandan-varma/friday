@@ -1,36 +1,14 @@
-import { withRequestDb } from "@/db";
 import { getAuthenticatedUserId, parseJsonBody } from "@/lib/api";
 import {
   fetchGoogleCalendars,
   isGoogleCalendarConnected,
   updateSelectedCalendars,
 } from "@/lib/integrations/google/google-calendar";
+import { toCalendarResponse } from "@/lib/integrations/google/map";
 import { createLogger } from "@/lib/logger";
-import {
-  calendarSelectionSchema,
-  type GoogleCalendarResponse,
-} from "@/lib/schemas/calendar";
+import { calendarSelectionSchema } from "@/lib/schemas/calendar";
 
 const log = createLogger("api/calendars");
-
-function toCalendarResponse(
-  calendars: Awaited<ReturnType<typeof fetchGoogleCalendars>>,
-): GoogleCalendarResponse[] {
-  return calendars.flatMap((calendar) =>
-    calendar.id
-      ? [
-          {
-            id: calendar.id,
-            summary: calendar.summary ?? "Untitled Calendar",
-            description: calendar.description ?? undefined,
-            primary: calendar.primary ?? undefined,
-            accessRole: calendar.accessRole ?? undefined,
-            backgroundColor: calendar.backgroundColor ?? undefined,
-          },
-        ]
-      : [],
-  );
-}
 
 // GET /api/calendars - Fetch user's Google calendars
 async function handleGet() {
@@ -50,7 +28,12 @@ async function handleGet() {
 
   try {
     const calendars = await fetchGoogleCalendars(userId);
-    return Response.json(toCalendarResponse(calendars));
+    return Response.json(
+      calendars.flatMap((calendar) => {
+        const response = toCalendarResponse(calendar);
+        return response ? [response] : [];
+      }),
+    );
   } catch (error) {
     log.error("failed to fetch calendars", { userId, error });
     return Response.json(
@@ -105,5 +88,5 @@ async function handlePatch(request: Request) {
   }
 }
 
-export const GET = withRequestDb(handleGet);
-export const PATCH = withRequestDb(handlePatch);
+export const GET = handleGet;
+export const PATCH = handlePatch;
