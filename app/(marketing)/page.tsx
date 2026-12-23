@@ -298,6 +298,12 @@ export default function Page() {
               >
                 Support
               </a>
+              <a
+                href="https://www.nandan.fyi/projects/calendar"
+                className="hover:text-foreground transition-colors"
+              >
+                by Nandan Varma
+              </a>
             </div>
 
             <p className="text-sm text-muted-foreground font-mono">

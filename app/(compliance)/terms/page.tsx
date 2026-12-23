@@ -1,6 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { createMetadata } from "@/lib/site";
+
+export const metadata: Metadata = createMetadata({
+  title: "Friday: terms of service",
+  description:
+    "Terms for using Friday, the Google Calendar workspace with an AI scheduling assistant.",
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (
@@ -329,6 +338,12 @@ export default function TermsPage() {
               >
                 Support
               </Link>
+              <a
+                href="https://www.nandan.fyi/projects/calendar"
+                className="hover:text-foreground transition-colors"
+              >
+                by Nandan Varma
+              </a>
             </div>
 
             <p className="text-sm text-muted-foreground">

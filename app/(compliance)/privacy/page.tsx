@@ -1,6 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { createMetadata } from "@/lib/site";
+
+export const metadata: Metadata = createMetadata({
+  title: "Friday: privacy policy",
+  description:
+    "How Friday handles your Google Calendar data, account details and AI chat messages.",
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (
@@ -317,6 +326,12 @@ export default function PrivacyPage() {
               >
                 Support
               </Link>
+              <a
+                href="https://www.nandan.fyi/projects/calendar"
+                className="hover:text-foreground transition-colors"
+              >
+                by Nandan Varma
+              </a>
             </div>
 
             <p className="text-sm text-muted-foreground">
